@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marvel Watchlist</title>
+<link rel="icon" href="./marvel-icon.ico">
+<style>
+:root{--bg:#f6f6f7;--card:#fff;--fg:#1c1c1f;--mut:#6b6b73;--line:#e2e2e6;--red:#c4161c;--green:#1d7a3e}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e21;--fg:#eee;--mut:#9a9aa3;--line:#303035;--red:#e5484d;--green:#3fb968}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
+main,.top{max-width:760px;margin:0 auto;padding:0 14px}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;z-index:1}
+h1{margin:0 0 6px;font-size:22px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+button,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 10px}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.tab.on{background:var(--fg);color:var(--bg)}
+input[type=search]{flex:1;min-width:150px}
+#save{color:var(--mut);font-size:13px}
+#remind{font-size:13px;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:var(--card)}
+[hidden]{display:none!important}
+#save.warn{color:var(--red);font-weight:600}
+ul{list-style:none;padding:0;margin:12px 0 40px}
+li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:6px}
+.n{color:var(--mut);width:2.2em;text-align:right;font-size:13px}
+.t{flex:1}
+.tag{display:block;color:var(--mut);font-size:12px}
+li.watched,li.skipped{opacity:.5}
+li.skipped .name{text-decoration:line-through}
+.acts{display:flex;gap:4px}
+.acts button{font-size:13px;padding:4px 8px}
+.acts .w.on{background:var(--green);border-color:var(--green);color:#fff}
+.acts .s.on{background:var(--red);border-color:var(--red);color:#fff}
+.acts .u.on{border-color:var(--fg);font-weight:600}
+@media (max-width:560px){li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-end}}
+#planBox{margin-top:12px}
+.plan-ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px}
+.plan-ctl label{display:flex;gap:6px;align-items:center}
+.plan-ctl .grow{flex:1 1 340px;min-width:0}
+.plan-ctl .grow span{white-space:nowrap}
+.plan-ctl .grow input{flex:1;min-width:0}
+input[type=checkbox]{padding:0;width:auto}
+#planSummary{margin:10px 2px 0;color:var(--mut)}
+#planBox + datalist + ul{margin-top:10px}
+li.target{border:2px solid var(--fg)}
+li.need-skipped{border-color:var(--red)}
+.next,.chip{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.next{background:var(--green);color:#fff}
+.chip{background:var(--line);color:var(--mut)}
+.chip.red{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1><img src="./marvel-icon.ico"></h1>
+  <div id="stats"></div>
+  <div class="row" id="tabs"></div>
+  <div class="row">
+    <input type="search" id="q" placeholder="Search titles">
+    <button id="undo" disabled>Undo</button>
+  </div>
+  <div class="row">
+    <span>Save progress in</span>
+    <button id="useBrowser" class="tab">This browser</button>
+    <button id="useFile" class="tab">A file on my computer</button>
+    <button id="export">Export</button>
+    <button id="importBtn">Import</button>
+    <input type="file" id="import" accept=".json" hidden>
+  </div>
+  <div class="row" id="fileRow" hidden>
+    <button id="reconnect" hidden>Reconnect file</button>
+    <button id="create">Create new file</button>
+    <button id="open">Open existing file</button>
+  </div>
+  <div class="row"><span id="save"></span></div>
+  <div class="row" id="remind" hidden>
+    <span>Clearing your browser data would erase your progress. Keep a backup?</span>
+    <button id="remindExport">Export backup</button>
+    <button id="remindLater">Not now</button>
+  </div>
+</div></header>
+<main>
+  <div id="planBox" hidden>
+    <div class="plan-ctl">
+      <label class="grow"><span>I want to watch</span> <input type="text" id="target" list="titles" placeholder="Start typing, e.g. Avengers: Endgame" autocomplete="off"></label>
+      <label><input type="checkbox" id="helpful"> Include helpful background</label>
+      <label><input type="checkbox" id="hideSeen"> Hide what I've watched</label>
+    </div>
+    <div id="planSummary"></div>
+  </div>
+  <datalist id="titles"></datalist>
+  <ul id="list"></ul>
+</main>
+
+<script src="marvel-deps.js"></script>
+<script>
+const LIST = `
+x Iron Man
+x The Incredible Hulk
+x Iron Man 2
+x Thor
+x Marvel One-Shot: The Consultant
+x Captain America: The First Avenger
+x A Funny Thing Happened On The Way To Thor's Hammer
+x The Avengers
+x Item 47
+x Iron Man 3
+x Marvel One-Shot: Agent Carter
+- Agents of S.H.I.E.L.D.: Season 1, episodes 1-7
+x Thor: The Dark World
+- Marvel One-Shot: All Hail the King
+- Agents of S.H.I.E.L.D.: Season 1, episodes 8-16
+x Captain America: The Winter Soldier
+- Agents of S.H.I.E.L.D.: Season 1, episodes 17-22
+x Guardians of the Galaxy
+- Agent Carter: Season 1
+- Daredevil: Season 1
+- Agents of S.H.I.E.L.D.: Season 2, episodes 1-19
+x Avengers: Age of Ultron
+- Agents of S.H.I.E.L.D.: Season 2, episodes 20-22
+- WHIH Newsfront: Season 1
+x Ant-Man
+- Jessica Jones: Season 1
+- Agent Carter: Season 2
+- Daredevil: Season 2
+- Agents of S.H.I.E.L.D.: Season 3, episodes 1-19
+- WHIH Newsfront: Season 2
+x Captain America: Civil War
+- Team Thor, Part I
+- Agents of S.H.I.E.L.D.: Season 3, episodes 20-22
+- Luke Cage: Season 1
+x Doctor Strange
+- Team Thor, Part II
+- Agents of S.H.I.E.L.D.: Season 4, episodes 1-8
+- Agents of S.H.I.E.L.D.: Slingshot
+- Agents of S.H.I.E.L.D.: Season 4, episodes 9-22
+- Iron Fist: Season 1
+x Guardians of the Galaxy, Vol. 2
+x Spider-Man: Homecoming
+- The Defenders
+- Inhumans
+x Thor: Ragnarok
+- Team Darryl
+- The Punisher: Season 1
+- Runaways: Season 1
+x Black Panther
+- Jessica Jones: Season 2
+- Agents of S.H.I.E.L.D.: Season 5, episodes 1-18
+x Avengers: Infinity War
+- Agents of S.H.I.E.L.D.: Season 5, episodes 19-22
+- Cloak & Dagger: Season 1
+- Luke Cage: Season 2
+x Ant-Man & the Wasp
+- Iron Fist: Season 2
+- Daredevil: Season 3
+- Runaways: Season 2
+- The Punisher: Season 2
+x Captain Marvel
+x Avengers: Endgame
+- Cloak & Dagger: Season 2
+- Agents of S.H.I.E.L.D.: Season 6
+- Jessica Jones: Season 3
+- Peter's To-Do List
+x Spider-Man: Far From Home
+- The Daily Bugle: Season 1
+- Runaways: Season 3
+- Agents of S.H.I.E.L.D.: Season 7
+- Whole room
+x WandaVision
+x The Falcon and the Winter Soldier
+x Loki: Season 1
+x Black Widow
+- What If...?: Season 1
+x Shang-Chi and the Legend of the Ten Rings
+x Eternals
+x Hawkeye
+- The Daily Bugle: Season 2
+x Spider-Man: No Way Home
+x Moon Knight
+x Doctor Strange in the Multiverse of Madness
+x Ms. Marvel
+x Thor: Love and Thunder
+x Black Panther: Wakanda Forever
+- The Guardians of the Galaxy Holiday Special
+- I Am Groot: Season 1
+- She-Hulk
+- Werewolf by Night
+x Ant-Man & the Wasp: Quantumania
+- Guardians of the Galaxy, Vol. 3
+- Secret Invasion: Season 1
+x Loki: Season 2
+x The Marvels
+- Echo: Season 1
+x Deadpool & Wolverine
+- Agatha All Along: Season 1
+- What If…?: Season 3
+- Your Friendly Neighbourhood Spider-man: Season 1
+x Captain America: Brave New World
+- Daredevil: Born Again: Season 1
+- Thunderbolts*
+- Ironheart: Season 1
+- The Fantastic Four: First Steps
+- Eyes Of Wakanda: Season 1
+- Marvel Zombies: Season 1
+`;
+
+// Titles sharing a series name are skipped together.
+const seriesOf = t => {
+  if (t.startsWith("Agents of S.H.I.E.L.D.")) return "Agents of S.H.I.E.L.D.";
+  const m = t.match(/^(.*): Season \d+/);
+  return m ? m[1].replace("…", "...") : null;
+};
+const ITEMS = LIST.trim().split("\n").map((l, i) => ({
+  n: i + 1, title: l.slice(2), def: l[0] === "x" ? "watched" : "unwatched", series: seriesOf(l.slice(2))
+}));
+const count = {};
+ITEMS.forEach(i => i.series && (count[i.series] = (count[i.series] || 0) + 1));
+
+const KEY = "marvel-watchlist-v1";
+const $ = id => document.getElementById(id);
+let state = { version: 1, savedAt: 0, items: {}, skippedSeries: [] };
+let view = "todo", history = [], handle = null, connected = false, queue = Promise.resolve();
+
+const valid = d => d && d.version === 1 && typeof d.items === "object" && Array.isArray(d.skippedSeries);
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d)) state = d; } catch (e) {}
+
+const statusOf = i => i.series && state.skippedSeries.includes(i.series) ? "skipped" : state.items[i.title] || i.def;
+
+// ---- Prerequisite graph (marvel-deps.js) ----
+const DEPS = window.MARVEL_DEPS && Array.isArray(window.MARVEL_DEPS.edges) ? window.MARVEL_DEPS : null;
+const known = new Set(ITEMS.map(i => i.title));
+const EDGES = DEPS ? DEPS.edges.filter(e => {
+  const ok = known.has(e.from) && known.has(e.to);
+  if (!ok) console.warn("marvel-deps.js: edge uses a title that is not in the list", e);
+  return ok;
+}) : [];
+const badEdges = DEPS ? DEPS.edges.length - EDGES.length : 0;
+const hasPrereq = new Set(EDGES.map(e => e.to));
+const prefs = { helpful: false, hideSeen: false };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY + "-prefs"))); } catch (e) {}
+let planTarget = null;
+
+// Everything that has to be watched before `target`, as a set of titles.
+function plan(target, mode) {
+  const into = {};
+  EDGES.filter(e => e.graphs.includes(mode)).forEach(e => (into[e.to] = into[e.to] || []).push(e));
+  const need = new Set(), stack = [target.title];
+  while (stack.length) for (const e of into[stack.pop()] || []) if (!need.has(e.from)) { need.add(e.from); stack.push(e.from); }
+  return need;
+}
+
+function openPlan(item) {
+  planTarget = item;
+  $("target").value = item.title;
+  view = "plan";
+  render();
+  window.scrollTo(0, 0);
+}
+
+function renderPlan() {
+  const sum = $("planSummary"), ul = $("list");
+  const stop = msg => { sum.textContent = msg; ul.replaceChildren(); };
+  if (!DEPS) return stop("Could not load marvel-deps.js. Keep it in the same folder as this page, then reload.");
+  if (!planTarget) return stop("Pick a title above to see what you need to watch before it.");
+
+  const mode = prefs.helpful ? "full" : "essential";
+  const need = plan(planTarget, mode);
+  const must = prefs.helpful ? plan(planTarget, "essential") : need;
+  const steps = ITEMS.filter(i => need.has(i.title));          // list order is a valid watching order
+  const left = steps.filter(i => statusOf(i) !== "watched");
+  const next = left[0] || (statusOf(planTarget) !== "watched" ? planTarget : null);
+  const inPlan = new Set([...need, planTarget.title]);
+
+  let text = steps.length
+    ? `${steps.length} ${steps.length === 1 ? "title" : "titles"} to watch before ${planTarget.title}, ${left.length} not watched yet.`
+    : `${planTarget.title} has no ${prefs.helpful ? "" : "essential "}prerequisites. You can start right away.`;
+  if (left.some(i => statusOf(i) === "skipped")) text += " Some of them are skipped (outlined in red).";
+  if (statusOf(planTarget) === "watched") text += " You have already watched it.";
+  if (badEdges) text += ` ${badEdges} entries in marvel-deps.js don't match any title and were ignored.`;
+  sum.textContent = text;
+
+  const shown = [...steps, planTarget].filter(i => !(prefs.hideSeen && i !== planTarget && statusOf(i) === "watched"));
+  const rows = shown.map(i => {
+    const st = statusOf(i), li = document.createElement("li");
+    li.className = i === planTarget ? "target" : st === "skipped" ? "need-skipped" : st;
+    li.innerHTML = `<span class="n">${i.n}</span><span class="t"><span class="name"></span></span><span class="acts"></span>`;
+    const name = li.querySelector(".name"), box = li.querySelector(".t");
+    name.textContent = i.title;
+    const chip = (cls, label) => { const c = document.createElement("span"); c.className = cls; c.textContent = label; name.append(c); };
+    if (i === next) chip("next", i === planTarget ? "Ready to watch" : "Next up");
+    if (st === "skipped") chip("chip red", "skipped, but needed");
+    if (i !== planTarget && !must.has(i.title)) chip("chip", "helpful background");
+    const tag = t => { const d = document.createElement("span"); d.className = "tag"; d.textContent = t; box.append(d); };
+    if (i === planTarget) tag("The title you picked");
+    else {
+      const outs = EDGES.filter(e => e.graphs.includes(mode) && e.from === i.title && inPlan.has(e.to));
+      outs.slice(0, 3).forEach(e => tag(`Needed for ${e.to}: ${e.why}`));
+      if (outs.length > 3) tag(`and ${outs.length - 3} more`);
+    }
+    const btn = (cls, label, on, fn) => {
+      const b = document.createElement("button");
+      b.className = cls + (on ? " on" : "");
+      b.textContent = label;
+      b.onclick = fn;
+      li.querySelector(".acts").append(b);
+    };
+    if (st === "skipped") btn("s", i.series && count[i.series] > 1 ? "Unskip series" : "Unskip", true, () => unskip(i));
+    btn("w", "Watched", st === "watched", () => setStatus(i, st === "watched" ? "unwatched" : "watched"));
+    return li;
+  });
+  ul.replaceChildren(...rows);
+}
+
+$("titles").replaceChildren(...ITEMS.map(i => Object.assign(document.createElement("option"), { value: i.title })));
+$("target").oninput = () => {
+  const v = $("target").value.trim().toLowerCase();
+  planTarget = ITEMS.find(i => i.title.toLowerCase() === v) || null;
+  render();
+};
+for (const key of ["helpful", "hideSeen"]) {
+  $(key).checked = prefs[key];
+  $(key).onchange = () => {
+    prefs[key] = $(key).checked;
+    savePrefs();
+    render();
+  };
+}
+
+function setStatus(item, status) {
+  history.push(JSON.stringify(state));
+  const s = item.series;
+  if (status === "skipped" && s) {
+    if (!state.skippedSeries.includes(s)) state.skippedSeries.push(s);
+  } else {
+    if (s) state.skippedSeries = state.skippedSeries.filter(x => x !== s);
+    state.items[item.title] = status;
+  }
+  persist();
+}
+
+// Unskipping a series keeps what you had already watched in it.
+function unskip(item) {
+  history.push(JSON.stringify(state));
+  if (item.series) state.skippedSeries = state.skippedSeries.filter(x => x !== item.series);
+  else state.items[item.title] = "unwatched";
+  persist();
+}
+
+function persist() {
+  state.savedAt = Date.now();
+  saveLocal();
+  writeFile();
+  render();
+}
+// A complete copy of the state, so it also works on a page with different starting ticks.
+const fullState = () => JSON.stringify({ ...state, items: Object.fromEntries(ITEMS.map(i => [i.title, state.items[i.title] || i.def])) }, null, 2);
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+function note(text, warn) { $("save").textContent = text; $("save").className = warn ? "warn" : ""; }
+
+const canUseFile = !!window.showSaveFilePicker;
+let wantFile = false;   // the user's choice; "connected" says whether a file is actually in use
+
+function writeFile() {
+  if (!connected) return renderSaving();
+  const h = handle;
+  queue = queue.then(async () => {
+    const w = await h.createWritable();
+    await w.write(fullState());
+    await w.close();
+    if (connected && handle === h) note("Saved to " + h.name + " at " + new Date().toLocaleTimeString());
+  }).catch(e => { if (handle === h) note("Could not write the file: " + e.message + ". Your progress is still saved in this browser.", true); });
+}
+
+function renderSaving() {
+  $("useBrowser").classList.toggle("on", !wantFile);
+  $("useFile").classList.toggle("on", wantFile);
+  $("fileRow").hidden = !wantFile || !canUseFile || connected;
+  $("reconnect").hidden = !handle || connected;
+  if (!wantFile) note("Saved in this browser.");
+  else if (!canUseFile) note("This browser can't save to a file automatically. Use Export and Import, or open this page in Chrome or Edge on a computer. For now, progress is saved in this browser.", true);
+  else if (!connected) note(handle ? `Click Reconnect file to keep saving to ${handle.name}. For now, changes are saved in this browser.` : "Choose a file. Until then, progress is saved in this browser.", !!handle);
+  renderReminder();
+}
+
+// Shown only for browser-only saving, when something changed since the last backup.
+const DAY = 864e5;
+function renderReminder() {
+  const last = Math.max(prefs.backupAt || 0, prefs.snoozeAt || 0);
+  $("remind").hidden = connected || !!handle || state.savedAt <= (prefs.backupAt || 0) || Date.now() - last < 14 * DAY;
+}
+function savePrefs() { try { localStorage.setItem(KEY + "-prefs", JSON.stringify(prefs)); } catch (e) {} }
+
+function render() {
+  const q = $("q").value.toLowerCase();
+  const n = { todo: 0, watched: 0, skipped: 0, all: ITEMS.length };
+  const map = { unwatched: "todo", watched: "watched", skipped: "skipped" };
+  ITEMS.forEach(i => n[map[statusOf(i)]]++);
+  $("stats").textContent = `${n.todo} to watch · ${n.watched} watched · ${n.skipped} skipped`;
+
+  $("tabs").replaceChildren(...[["todo","To watch"],["all","All"],["watched","Watched"],["skipped","Skipped"],["plan","Prerequisites"]].map(([k, label]) => {
+    const b = document.createElement("button");
+    b.className = "tab" + (view === k ? " on" : "");
+    const shown = k !== "skipped" ? n[k] : new Set(ITEMS.filter(i => statusOf(i) === "skipped").map(i => i.series || i.title)).size;
+    b.textContent = k === "plan" ? label : `${label} (${shown})`;
+    b.onclick = () => { view = k; render(); };
+    return b;
+  }));
+
+  $("planBox").hidden = view !== "plan";
+  $("q").hidden = view === "plan";
+  $("undo").disabled = !history.length;
+  if (view === "plan") return renderPlan();
+
+  // In the Skipped view a series is one row, however many entries it has.
+  const seen = new Set();
+  const list = view !== "skipped" ? ITEMS : ITEMS.filter(i => !i.series || (!seen.has(i.series) && seen.add(i.series)));
+  const matches = i => (view === "skipped" && i.series ? ITEMS.filter(x => x.series === i.series) : [i])
+    .some(x => x.title.toLowerCase().includes(q));
+  const rows = list.filter(i => (view === "all" || map[statusOf(i)] === view) && matches(i)).map(i => {
+    const st = statusOf(i), li = document.createElement("li");
+    li.className = st;
+    li.innerHTML = `<span class="n">${i.n}</span><span class="t"><span class="name"></span><span class="tag"></span></span><span class="acts"></span>`;
+    li.querySelector(".name").textContent = i.title;
+    if (i.series && count[i.series] > 1)
+      li.querySelector(".tag").textContent = `Series: ${i.series} (${count[i.series]} entries, skipped together)`;
+    if (view === "skipped" && i.series) {
+      const c = count[i.series];
+      li.querySelector(".n").textContent = "";
+      li.querySelector(".name").textContent = i.series;
+      li.querySelector(".tag").textContent = c === 1 ? "1 entry" : `${c} entries`;
+    }
+    const add = (cls, label, on, fn) => {
+      const b = document.createElement("button");
+      b.className = cls + (on ? " on" : "");
+      b.textContent = label;
+      b.onclick = fn;
+      li.querySelector(".acts").append(b);
+    };
+    if (!(view === "skipped" && i.series)) add("w", "Watched", st === "watched", () => setStatus(i, "watched"));
+    if (!(view === "skipped" && i.series)) add("u", "Not watched", st === "unwatched", () => setStatus(i, "unwatched"));
+    const series = i.series && (count[i.series] > 1 || view === "skipped");
+    add("s", st === "skipped" ? (series ? "Unskip series" : "Unskip") : (series ? "Skip series" : "Skip"),
+        st === "skipped", () => st === "skipped" ? unskip(i) : setStatus(i, "skipped"));
+    if (hasPrereq.has(i.title) && !(view === "skipped" && i.series)) {
+      add("p", "Prereqs", false, () => openPlan(i));
+      li.querySelector(".acts").lastChild.title = "What do I need to watch before this?";
+    }
+    return li;
+  });
+  if (!rows.length) { const li = document.createElement("li"); li.textContent = "Nothing here."; rows.push(li); }
+  $("list").replaceChildren(...rows);
+  $("undo").disabled = !history.length;
+}
+
+$("q").oninput = render;
+$("undo").onclick = () => { state = JSON.parse(history.pop()); persist(); };
+
+// ---- Save file (Chrome / Edge) ----
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const open = indexedDB.open(KEY, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("h");
+    open.onerror = () => rej(open.error);
+    open.onsuccess = () => {
+      const r = fn(open.result.transaction("h", mode).objectStore("h"));
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    };
+  });
+}
+async function readHandle(h) {
+  const text = await (await h.getFile()).text();
+  if (!text.trim()) return null;
+  const d = JSON.parse(text);
+  if (!valid(d)) throw new Error("this is not a watchlist save file");
+  return d;
+}
+async function connect(h, preferFile) {
+  const d = await readHandle(h);
+  if (d && (preferFile || d.savedAt >= state.savedAt)) {
+    // Opening a file replaces what's on screen, so let Undo bring it back.
+    history = preferFile && state.savedAt ? [JSON.stringify(state)] : [];
+    state = d; saveLocal();
+  }
+  handle = h; connected = wantFile = true;
+  renderSaving();
+  idb("readwrite", s => s.put(h, "file")).catch(() => {});
+  writeFile(); render();
+}
+const types = [{ description: "Watchlist save", accept: { "application/json": [".json"] } }];
+const fail = e => { if (e.name !== "AbortError") note("Could not use that file: " + e.message, true); };
+
+$("useBrowser").onclick = () => {
+  // Stops using the file but leaves it on disk as it is.
+  wantFile = connected = false; handle = null;
+  idb("readwrite", s => s.delete("file")).catch(() => {});
+  renderSaving();
+};
+$("useFile").onclick = () => { wantFile = true; renderSaving(); };
+
+$("create").onclick = async () => {
+  try { await connect(await showSaveFilePicker({ suggestedName: "marvel-status.json", types }), false); } catch (e) { fail(e); }
+};
+$("open").onclick = async () => {
+  try {
+    const [h] = await showOpenFilePicker({ types });
+    if (await h.requestPermission({ mode: "readwrite" }) !== "granted") return;
+    await connect(h, true);
+  } catch (e) { fail(e); }
+};
+$("reconnect").onclick = async () => {
+  try { if (await handle.requestPermission({ mode: "readwrite" }) === "granted") await connect(handle, false); } catch (e) { fail(e); }
+};
+
+// ---- Export / import (any browser) ----
+$("export").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([fullState()], { type: "application/json" }));
+  a.download = "marvel-status.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  prefs.backupAt = Date.now(); savePrefs(); renderReminder();
+};
+$("remindExport").onclick = () => $("export").click();
+$("remindLater").onclick = () => { prefs.snoozeAt = Date.now(); savePrefs(); renderReminder(); };
+$("importBtn").onclick = () => $("import").click();
+$("import").onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (!valid(d)) throw new Error("this is not a watchlist save file");
+    history.push(JSON.stringify(state));
+    state = d; persist();
+  } catch (err) { fail(err); }
+  e.target.value = "";
+};
+
+(async () => {
+  render();
+  renderSaving();
+  if (!canUseFile) return;
+  try {
+    const h = await idb("readonly", s => s.get("file"));
+    if (!h) return;
+    handle = h; wantFile = true;
+    renderSaving();
+    if (await h.queryPermission({ mode: "readwrite" }) === "granted") await connect(h, false);
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>
