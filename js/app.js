@@ -89,6 +89,26 @@ function renderSkyline() {
 // Back to the start of the current tab, below the big heading.
 const toStart = () => window.scrollTo(0, document.querySelector("main").offsetTop - document.querySelector(".bar").offsetHeight - 14);
 
+// Each button has its own column in the lists. A column is as wide as its longest label in this language.
+function sizeColumns() {
+  const probe = document.createElement("div");
+  probe.className = "acts probe";
+  document.body.append(probe);
+  const columns = { w: ["watched"], u: ["notWatched"], s: ["skip", "skipSeries", "unskip", "unskipSeries"], p: ["prereqs"] };
+  for (const [cls, keys] of Object.entries(columns)) {
+    const widths = keys.map(k => {
+      const b = document.createElement("button");
+      b.className = cls + " on";
+      b.textContent = t(k);
+      probe.append(b);
+      return b.getBoundingClientRect().width;
+    });
+    document.documentElement.style.setProperty("--col-" + cls, Math.ceil(Math.max(...widths)) + "px");
+  }
+  probe.remove();
+}
+if (document.fonts) document.fonts.ready.then(sizeColumns);
+
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
@@ -99,6 +119,7 @@ function applyLang() {
   $("titles").replaceChildren(...ITEMS.map(i => new Option("", titleOf(i))));
   const many = Object.keys(count).filter(s => count[s] > 1);
   $("listTitles").replaceChildren(...many.map(s => new Option(t("wholeSeries", { n: count[s] }), seriesName(s))), ...ITEMS.map(i => new Option("", titleOf(i))));
+  sizeColumns();
   if (planTarget) $("target").value = titleOf(planTarget);
   showNote();
 }
@@ -146,6 +167,7 @@ function renderPlan() {
 
   const shown = [...steps, planTarget].filter(i => !(prefs.hideSeen && i !== planTarget && statusOf(i) === "watched"));
   $("planSave").onclick = () => makeList(titleOf(planTarget), shown.map(i => i.title));
+  ul.className = "cols-plan" + (shown.some(i => statusOf(i) === "skipped") ? " with-skip" : "");
   const rows = shown.map(i => {
     const st = statusOf(i), li = document.createElement("li");
     li.className = i === planTarget ? "target" : st === "skipped" ? "need-skipped" : st;
@@ -208,6 +230,7 @@ function renderLists() {
   $("listSummary").textContent = !all.length ? t("listEmpty") : t("listProgress", { n: all.length, seen }) + (seen === all.length ? " " + t("listDone") : "");
   const shown = all.filter(i => !(prefs.hideSeen && statusOf(i) === "watched"));
 
+  ul.className = "cols-list" + (shown.some(i => statusOf(i) === "skipped") ? " with-skip" : "");
   ul.replaceChildren(...shown.map((i, at) => {
     const st = statusOf(i), li = document.createElement("li");
     li.className = st === "watched" ? "watched" : "";
@@ -397,7 +420,7 @@ function rowButtons(li, i) {
     li.querySelector(".acts").lastChild.title = t("prereqsHint");
   }
   if (!(grouped && i.series)) {
-    add("p", "+", false, () => openAdd(i));
+    add("add", "+", false, () => openAdd(i));
     const b = li.querySelector(".acts").lastChild;
     b.title = t("addHint"); b.setAttribute("aria-label", t("addToList", { title: titleOf(i) }));
   }
@@ -556,6 +579,7 @@ function render() {
     return li;
   });
   if (!rows.length) { const li = document.createElement("li"); li.textContent = t("empty"); rows.push(li); }
+  $("list").className = "cols-main";
   $("list").replaceChildren(...rows);
   $("undo").disabled = !history.length;
 }
