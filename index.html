@@ -12,9 +12,10 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
 main,.top{max-width:760px;margin:0 auto;padding:0 14px}
 header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;z-index:1}
-h1{margin:0 0 6px;padding-right:110px;font-size:22px}
+h1{margin:0 0 6px;padding-right:155px;font-size:22px}
 .top{position:relative}
-#lang{position:absolute;top:0;right:14px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+#corner{position:absolute;top:0;right:14px;display:flex;gap:6px}
+#lang{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 button,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 10px}
 button{cursor:pointer}
@@ -22,6 +23,12 @@ button:disabled{opacity:.4;cursor:default}
 .tab.on{background:var(--fg);color:var(--bg)}
 input[type=search]{flex:1;min-width:150px}
 #save{color:var(--mut);font-size:13px}
+#settings{position:fixed;inset:0 0 0 auto;margin:0;width:min(360px,100vw);height:100dvh;max-width:none;max-height:none;border:0;border-left:1px solid var(--line);padding:14px 16px;background:var(--bg);color:var(--fg);overflow:auto}
+#settings::backdrop{background:rgba(0,0,0,.45)}
+#settings h2{margin:0;font-size:19px}
+#settings h3{margin:22px 0 0;font-size:15px}
+.panel-head{display:flex;justify-content:space-between;align-items:center}
+#alert{color:var(--red);font-size:13px;font-weight:600}
 #remind{font-size:13px;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:var(--card)}
 [hidden]{display:none!important}
 #save.warn{color:var(--red);font-weight:600}
@@ -57,7 +64,7 @@ li.need-skipped{border-color:var(--red)}
 </head>
 <body>
 <header><div class="top">
-  <select id="lang"></select>
+  <div id="corner"><select id="lang"></select><button id="settingsBtn">⚙</button></div>
   <h1><img src="./watchlist-icon.ico" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:6px"><span data-t="pageTitle"></span></h1>
   <div id="stats"></div>
   <div class="row" id="tabs"></div>
@@ -65,26 +72,35 @@ li.need-skipped{border-color:var(--red)}
     <input type="search" id="q" data-ph="search">
     <button id="undo" disabled data-t="undo"></button>
   </div>
-  <div class="row">
-    <span data-t="saveIn"></span>
-    <button id="useBrowser" class="tab" data-t="useBrowser"></button>
-    <button id="useFile" class="tab" data-t="useFile"></button>
-    <button id="export" data-t="export"></button>
-    <button id="importBtn" data-t="import"></button>
-    <input type="file" id="import" accept=".json" hidden>
-  </div>
-  <div class="row" id="fileRow" hidden>
+  <div class="row" id="alert" hidden>
+    <span id="alertText"></span>
     <button id="reconnect" hidden data-t="reconnect"></button>
-    <button id="create" data-t="create"></button>
-    <button id="open" data-t="open"></button>
   </div>
-  <div class="row"><span id="save"></span></div>
   <div class="row" id="remind" hidden>
     <span data-t="remind"></span>
     <button id="remindExport" data-t="remindExport"></button>
     <button id="remindLater" data-t="remindLater"></button>
   </div>
 </div></header>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="panel-head"><h2 id="settingsTitle" data-t="settings"></h2><button id="settingsClose">✕</button></div>
+  <h3 data-t="saveIn"></h3>
+  <div class="row">
+    <button id="useBrowser" class="tab" data-t="useBrowser"></button>
+    <button id="useFile" class="tab" data-t="useFile"></button>
+  </div>
+  <div class="row" id="fileRow" hidden>
+    <button id="create" data-t="create"></button>
+    <button id="open" data-t="open"></button>
+  </div>
+  <p id="save"></p>
+  <h3 data-t="backup"></h3>
+  <div class="row">
+    <button id="export" data-t="export"></button>
+    <button id="importBtn" data-t="import"></button>
+    <input type="file" id="import" accept=".json" hidden>
+  </div>
+</dialog>
 <main>
   <div id="planBox" hidden>
     <div class="plan-ctl">
@@ -99,9 +115,9 @@ li.need-skipped{border-color:var(--red)}
   <p style="color:var(--mut);font-size:12px;margin:0 0 30px" data-t="disclaimer"></p>
 </main>
 
-<script src="marvel-lang-en.js"></script>
-<script src="marvel-lang-pl.js"></script>
-<script src="marvel-deps.js"></script>
+<script src="marvel-lang-en.js?v=2"></script>
+<script src="marvel-lang-pl.js?v=2"></script>
+<script src="marvel-deps.js?v=2"></script>
 <script>
 const LIST = `
 - Iron Man
@@ -281,6 +297,7 @@ function applyLang() {
   document.querySelectorAll("[data-ph]").forEach(e => e.placeholder = t(e.dataset.ph));
   $("lang").replaceChildren(...Object.keys(LANGS).map(k => new Option(LANGS[k].name, k, false, k === lang)));
   $("lang").setAttribute("aria-label", t("language"));
+  for (const [id, key] of [["settingsBtn", "settings"], ["settingsClose", "close"]]) { $(id).title = t(key); $(id).setAttribute("aria-label", t(key)); }
   $("titles").replaceChildren(...ITEMS.map(i => new Option("", titleOf(i))));
   if (planTarget) $("target").value = titleOf(planTarget);
   showNote();
@@ -407,6 +424,9 @@ function showNote() {
   if (!lastNote) return;
   $("save").textContent = t(lastNote.key, lastNote.vars);
   $("save").className = lastNote.warn ? "warn" : "";
+  // Problems also show on the main page, where they're seen with the settings closed.
+  $("alert").hidden = !lastNote.warn;
+  $("alertText").textContent = lastNote.warn ? $("save").textContent : "";
 }
 
 const canUseFile = !!window.showSaveFilePicker;
@@ -429,7 +449,7 @@ function renderSaving() {
   $("fileRow").hidden = !wantFile || !canUseFile || connected;
   $("reconnect").hidden = !handle || connected;
   if (!wantFile) note("savedBrowser");
-  else if (!canUseFile) note("noFileSupport", {}, true);
+  else if (!canUseFile) note("noFileSupport");
   else if (!connected) handle ? note("needReconnect", { file: handle.name }, true) : note("chooseFile");
   renderReminder();
 }
@@ -541,6 +561,11 @@ async function connect(h, preferFile) {
 }
 const types = () => [{ description: t("fileType"), accept: { "application/json": [".json"] } }];
 const fail = e => { if (e.name !== "AbortError") note("fileError", { error: e.message }, true); };
+
+$("settingsBtn").onclick = () => $("settings").showModal();
+$("settingsClose").onclick = () => $("settings").close();
+// A click on the dimmed page beside the panel closes it.
+$("settings").onclick = e => { if (e.target === $("settings") && e.clientX < $("settings").getBoundingClientRect().left) $("settings").close(); };
 
 $("useBrowser").onclick = () => {
   // Stops using the file but leaves it on disk as it is.
