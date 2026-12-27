@@ -93,6 +93,37 @@ li.need-skipped{background:#33152f}
 #planSummary,#listSummary{margin:14px 0 0;font-size:17px;font-weight:500}
 #planSave{margin-top:10px}
 
+/* Title pages */
+.name a{color:inherit;text-decoration:underline;text-decoration-color:#5367a3;text-underline-offset:3px}
+.name a:hover{text-decoration-color:currentColor}
+li.skipped .name a{text-decoration:underline line-through}
+.on-page h1,.on-page #stats,.on-page #skyline,.on-page #skyNote{display:none}
+.on-page header .top{padding-bottom:0}
+#page{padding:18px 0 30px;max-width:760px}
+.page-head{display:flex;gap:22px;align-items:flex-start;margin:22px 0 6px}
+.page-head .big{font:800 clamp(64px,13vw,120px)/.8 var(--head);color:var(--red);transform:skewX(-7deg)}
+#page h2{margin:0;font:800 clamp(34px,6.5vw,60px)/.95 var(--head);text-wrap:balance;overflow-wrap:anywhere}
+#page h3{margin:30px 0 8px;font-size:19px;font-weight:600}
+.orig,.facts{margin:6px 0 0;color:var(--mut)}
+.btn{display:inline-block;padding:8px 16px;background:var(--raise);color:var(--fg);text-decoration:none;font-weight:600;border-radius:2px}
+.btn:hover{background:#30427a}
+#page .acts{justify-content:flex-start;margin-top:10px;width:auto}
+#page .acts button{font-size:15px;padding:7px 12px}
+#page .about{font-size:20px;line-height:1.45;margin:26px 0 0}
+#page .know{list-style:disc;margin:0;padding-left:22px}
+#page .know li{display:list-item;background:none;clip-path:none;padding:3px 0;margin:0;font-size:16px}
+.spoiler{background:#33152f}
+.spoiler summary{cursor:pointer;padding:14px 16px;background:linear-gradient(100deg,#8d0d22,#4a1034);list-style-position:outside;list-style:none}
+.spoiler summary::-webkit-details-marker{display:none}
+.spoiler summary strong{display:block;font:800 28px/1.1 var(--head)}
+.spoiler p{margin:0;padding:16px;font-size:16.5px;line-height:1.6}
+.links a{background:var(--panel);color:var(--fg);padding:6px 12px;text-decoration:none}
+.links a:hover{background:var(--raise)}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:36px;border-top:1px solid var(--line);padding-top:14px}
+.pager span{display:block;color:var(--mut);font-size:13px}
+.pager a{color:var(--fg);font-weight:600}
+.pager div:last-child{text-align:right}
+
 /* Panels */
 dialog{color:var(--fg);background:#101836;border:0}
 dialog::backdrop{background:rgba(4,7,18,.72)}

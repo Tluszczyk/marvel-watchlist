@@ -1,6 +1,7 @@
 // English texts for the Marvel watchlist. Edit the text on the right-hand side; leave the keys and anything in {braces} alone.
-// To add a language: copy marvel-lang-pl.js, translate it, change "pl" to the new code, and add a <script> line for it in the page.
-// English titles are the list itself (in the page), and the English reasons are the "why" texts in marvel-deps.js.
+// To add a language: copy the translations/pl folder, for example to translations/de, and translate both files.
+// Change ".pl" to ".de" near the top of each file, then add a <script> line for translations/de/interface.js in the page.
+// English titles are in data/list.js and the English reasons are the "why" texts in data/dependencies.js.
 (window.MARVEL_LANG = window.MARVEL_LANG || {}).en = {
   "name": "English",
   "ui": {
@@ -53,14 +54,14 @@
     "targetHint": "Start typing, e.g. Avengers: Endgame",
     "helpful": "Include helpful background",
     "hideSeen": "Hide what I've watched",
-    "depsMissing": "Could not load marvel-deps.js. Keep it in the same folder as this page, then reload.",
+    "depsMissing": "Could not load data/dependencies.js. Keep the data folder next to this page, then reload.",
     "pickTitle": "Pick a title above to see what you need to watch before it.",
     "planCount": {"one": "{n} title to watch before {title}, {left} not watched yet.", "other": "{n} titles to watch before {title}, {left} not watched yet."},
     "planNone": "{title} has no prerequisites. You can start right away.",
     "planNoneEssential": "{title} has no essential prerequisites. You can start right away.",
     "planSkipped": "Some of them are skipped (outlined in red).",
     "planSeen": "You have already watched it.",
-    "badEdges": {"one": "{n} entry in marvel-deps.js doesn't match any title and was ignored.", "other": "{n} entries in marvel-deps.js don't match any title and were ignored."},
+    "badEdges": {"one": "{n} entry in data/dependencies.js doesn't match any title and was ignored.", "other": "{n} entries in data/dependencies.js don't match any title and were ignored."},
     "nextUp": "Next up",
     "ready": "Ready to watch",
     "skippedNeeded": "skipped, but needed",
@@ -93,6 +94,26 @@
     "addToList": "Add to a list: {title}",
     "addHint": "Add to a list",
     "createAndAdd": "Create and add",
+    "backToList": "Back to the list",
+    "originalTitle": "Original title: {title}",
+    "kind_film": "Film",
+    "kind_series": "Series",
+    "kind_animated": "Animated series",
+    "kind_short": "Short film",
+    "kind_special": "Special",
+    "kind_web": "Web series",
+    "searchImdb": "Search IMDb",
+    "searchDisney": "Find on Disney+",
+    "goodToKnow": "Good to know before you watch",
+    "plot": "Plot",
+    "spoilerTitle": "Spoiler alert",
+    "spoilerText": "This tells the whole story, including the ending. Click to show or hide it.",
+    "loading": "Loading…",
+    "infoMissing": "Could not load the description. Keep the translations folder next to this page, then reload.",
+    "watchFirst": "Watch first",
+    "leadsTo": "Leads to",
+    "previous": "Previous",
+    "next": "Next",
     "disclaimer": "Unofficial fan project, not affiliated with Marvel or Disney. Your progress stays in your own browser, or in a file you choose."
   }
 };
