@@ -53,13 +53,27 @@ li.skipped .name{text-decoration:line-through}
 .plan-ctl .grow input{flex:1;min-width:0}
 input[type=checkbox]{padding:0;width:auto}
 #planSummary{margin:10px 2px 0;color:var(--mut)}
-#planBox + datalist + ul{margin-top:10px}
+
 li.target{border:2px solid var(--fg)}
 li.need-skipped{border-color:var(--red)}
 .next,.chip{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
 .next{background:var(--green);color:#fff}
 .chip{background:var(--line);color:var(--mut)}
 .chip.red{background:var(--red);color:#fff}
+.box{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px}
+.box>.row:first-child{margin-top:0}
+.box input[type=text]{flex:1 1 160px;min-width:0}
+.box select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px;flex:1 1 160px;min-width:0;max-width:100%}
+.box label{display:flex;gap:6px;align-items:center}
+#listSummary{margin:10px 2px 0;color:var(--mut)}
+#planSave{margin-top:8px}
+.acts{flex-wrap:wrap;justify-content:flex-end}
+#addDlg{border:1px solid var(--line);border-radius:12px;padding:16px;width:min(380px,calc(100vw - 32px));background:var(--bg);color:var(--fg)}
+#addDlg::backdrop{background:rgba(0,0,0,.45)}
+#addDlg h2{margin:0;font-size:17px}
+#addDlg label{display:flex;gap:8px;align-items:center;padding:6px 0;overflow-wrap:anywhere}
+#addDlg input[type=text]{flex:1;min-width:0}
+@media (max-width:560px){header{position:static}.acts{gap:3px}.acts button{padding:4px 6px;font-size:12px}li{padding:8px}}
 </style>
 </head>
 <body>
@@ -82,6 +96,14 @@ li.need-skipped{border-color:var(--red)}
     <button id="remindLater" data-t="remindLater"></button>
   </div>
 </div></header>
+<dialog id="addDlg" aria-labelledby="addDlgTitle">
+  <div class="panel-head"><h2 id="addDlgTitle"></h2><button id="addDlgClose">✕</button></div>
+  <div id="addDlgLists"></div>
+  <form class="row" id="addDlgForm">
+    <input type="text" id="addDlgName" maxlength="80" data-ph="newListName">
+    <button data-t="createAndAdd"></button>
+  </form>
+</dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <div class="panel-head"><h2 id="settingsTitle" data-t="settings"></h2><button id="settingsClose">✕</button></div>
   <h3 data-t="saveIn"></h3>
@@ -109,15 +131,40 @@ li.need-skipped{border-color:var(--red)}
       <label><input type="checkbox" id="hideSeen"> <span data-t="hideSeen"></span></label>
     </div>
     <div id="planSummary"></div>
+    <button id="planSave" data-t="planSave"></button>
   </div>
+  <div id="listsBox" hidden>
+    <div class="box">
+      <form class="row" id="newListForm">
+        <select id="listPick"></select>
+        <input type="text" id="newListName" maxlength="80" data-ph="newListName">
+        <button data-t="createList"></button>
+      </form>
+      <div id="listTools">
+        <div class="row">
+          <label for="listName" data-t="listName"></label>
+          <input type="text" id="listName" maxlength="80">
+          <button id="listSort" data-t="listSort"></button>
+          <button id="listDelete" data-t="listDelete"></button>
+        </div>
+        <form class="row" id="addForm">
+          <input type="text" id="addTitle" list="listTitles" data-ph="addTitle" autocomplete="off">
+          <button data-t="add"></button>
+          <label><input type="checkbox" id="hideSeenList"> <span data-t="hideSeen"></span></label>
+        </form>
+      </div>
+    </div>
+    <div id="listSummary"></div>
+  </div>
+  <datalist id="listTitles"></datalist>
   <datalist id="titles"></datalist>
   <ul id="list"></ul>
   <p style="color:var(--mut);font-size:12px;margin:0 0 30px" data-t="disclaimer"></p>
 </main>
 
-<script src="marvel-lang-en.js?v=2"></script>
-<script src="marvel-lang-pl.js?v=2"></script>
-<script src="marvel-deps.js?v=2"></script>
+<script src="marvel-lang-en.js?v=3"></script>
+<script src="marvel-lang-pl.js?v=3"></script>
+<script src="marvel-deps.js?v=3"></script>
 <script>
 const LIST = `
 - Iron Man
@@ -243,11 +290,13 @@ ITEMS.forEach(i => i.series && (count[i.series] = (count[i.series] || 0) + 1));
 
 const KEY = "marvel-watchlist-v1";
 const $ = id => document.getElementById(id);
-let state = { version: 1, savedAt: 0, items: {}, skippedSeries: [] };
+let state = { version: 1, savedAt: 0, items: {}, skippedSeries: [], lists: [] };
 let view = "todo", history = [], handle = null, connected = false, queue = Promise.resolve();
 
 const valid = d => d && d.version === 1 && typeof d.items === "object" && Array.isArray(d.skippedSeries);
-try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d)) state = d; } catch (e) {}
+// Saves made before custom lists existed have none, so keep the lists already here.
+const adopt = d => ({ ...d, lists: Array.isArray(d.lists) ? d.lists.filter(l => l && l.id && typeof l.name === "string" && Array.isArray(l.items)) : state.lists });
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d)) state = adopt(d); } catch (e) {}
 
 const statusOf = i => i.series && state.skippedSeries.includes(i.series) ? "skipped" : state.items[i.title] || i.def;
 
@@ -297,8 +346,10 @@ function applyLang() {
   document.querySelectorAll("[data-ph]").forEach(e => e.placeholder = t(e.dataset.ph));
   $("lang").replaceChildren(...Object.keys(LANGS).map(k => new Option(LANGS[k].name, k, false, k === lang)));
   $("lang").setAttribute("aria-label", t("language"));
-  for (const [id, key] of [["settingsBtn", "settings"], ["settingsClose", "close"]]) { $(id).title = t(key); $(id).setAttribute("aria-label", t(key)); }
+  for (const [id, key] of [["settingsBtn", "settings"], ["settingsClose", "close"], ["addDlgClose", "close"]]) { $(id).title = t(key); $(id).setAttribute("aria-label", t(key)); }
   $("titles").replaceChildren(...ITEMS.map(i => new Option("", titleOf(i))));
+  const many = Object.keys(count).filter(s => count[s] > 1);
+  $("listTitles").replaceChildren(...many.map(s => new Option(t("wholeSeries", { n: count[s] }), seriesName(s))), ...ITEMS.map(i => new Option("", titleOf(i))));
   if (planTarget) $("target").value = titleOf(planTarget);
   showNote();
 }
@@ -324,6 +375,7 @@ function openPlan(item) {
 function renderPlan() {
   const sum = $("planSummary"), ul = $("list");
   const stop = msg => { sum.textContent = msg; ul.replaceChildren(); };
+  $("planSave").hidden = !DEPS || !planTarget;
   if (!DEPS) return stop(t("depsMissing"));
   if (!planTarget) return stop(t("pickTitle"));
 
@@ -343,6 +395,7 @@ function renderPlan() {
   sum.textContent = text.join(" ");
 
   const shown = [...steps, planTarget].filter(i => !(prefs.hideSeen && i !== planTarget && statusOf(i) === "watched"));
+  $("planSave").onclick = () => makeList(titleOf(planTarget), shown.map(i => i.title));
   const rows = shown.map(i => {
     const st = statusOf(i), li = document.createElement("li");
     li.className = i === planTarget ? "target" : st === "skipped" ? "need-skipped" : st;
@@ -373,6 +426,118 @@ function renderPlan() {
   });
   ul.replaceChildren(...rows);
 }
+
+// ---- Custom lists. Stored in state.lists as { id, name, items: [original titles] }. ----
+const currentList = () => state.lists.find(l => l.id === prefs.listId) || state.lists[0];
+// One undoable change.
+function change(fn) { history.push(JSON.stringify(state)); fn(); persist(); }
+function openList(id) { prefs.listId = id; savePrefs(); view = "lists"; }
+
+function makeList(name, items, show = true) {
+  const base = name.trim() || t("defaultListName");
+  let unique = base;
+  for (let n = 2; state.lists.some(l => l.name === unique); n++) unique = `${base} (${n})`;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (show) openList(id);
+  change(() => state.lists.push({ id, name: unique, items }));
+  if (show) window.scrollTo(0, 0);
+}
+
+function renderLists() {
+  const ul = $("list"), cur = currentList();
+  $("listPick").hidden = $("listTools").hidden = !cur;
+  if (!cur) { $("listSummary").textContent = t("noLists"); ul.replaceChildren(); return; }
+  $("listPick").replaceChildren(...state.lists.map(l => new Option(`${l.name} (${l.items.length})`, l.id, false, l === cur)));
+  $("listPick").setAttribute("aria-label", t("tabLists"));
+  $("listName").value = cur.name;
+  $("hideSeenList").checked = prefs.hideSeen;
+
+  const all = cur.items.map(x => byTitle[x]).filter(Boolean);
+  const seen = all.filter(i => statusOf(i) === "watched").length;
+  const next = all.find(i => statusOf(i) === "unwatched");
+  $("listSummary").textContent = !all.length ? t("listEmpty") : t("listProgress", { n: all.length, seen }) + (seen === all.length ? " " + t("listDone") : "");
+  const shown = all.filter(i => !(prefs.hideSeen && statusOf(i) === "watched"));
+
+  ul.replaceChildren(...shown.map((i, at) => {
+    const st = statusOf(i), li = document.createElement("li");
+    li.className = st === "watched" ? "watched" : "";
+    li.innerHTML = `<span class="n">${all.indexOf(i) + 1}</span><span class="t"><span class="name"></span></span><span class="acts"></span>`;
+    const name = li.querySelector(".name");
+    name.textContent = titleOf(i);
+    const chip = (cls, label) => { const c = document.createElement("span"); c.className = cls; c.textContent = label; name.append(c); };
+    if (i === next) chip("next", t("nextUp"));
+    if (st === "skipped") chip("chip red", t("skippedChip"));
+    const btn = (cls, label, fn, hint) => {
+      const b = document.createElement("button");
+      b.className = cls; b.textContent = label; b.onclick = fn;
+      if (hint) { b.title = hint; b.setAttribute("aria-label", hint + ": " + titleOf(i)); }
+      li.querySelector(".acts").append(b);
+      return b;
+    };
+    // Moves past the neighbour you can see, even when watched titles in between are hidden.
+    const move = (step, cls) => {
+      change(() => {
+        const to = cur.items.indexOf(shown[at + step].title);
+        cur.items.splice(cur.items.indexOf(i.title), 1);
+        cur.items.splice(to, 0, i.title);
+      });
+      const row = $("list").children[at + step], b = row && row.querySelector("." + cls);
+      if (b) (b.disabled ? row.querySelector(cls === "up" ? ".down" : ".up") : b).focus();
+    };
+    if (st === "skipped") btn("s on", i.series && count[i.series] > 1 ? t("unskipSeries") : t("unskip"), () => unskip(i));
+    btn("w" + (st === "watched" ? " on" : ""), t("watched"), () => setStatus(i, st === "watched" ? "unwatched" : "watched"));
+    btn("up", "↑", () => move(-1, "up"), t("moveUp")).disabled = at === 0;
+    btn("down", "↓", () => move(1, "down"), t("moveDown")).disabled = at === shown.length - 1;
+    btn("rm", "✕", () => change(() => { cur.items = cur.items.filter(x => x !== i.title); }), t("removeFromList"));
+    return li;
+  }));
+}
+
+$("newListForm").onsubmit = e => { e.preventDefault(); const name = $("newListName").value; $("newListName").value = ""; makeList(name, []); };
+$("listPick").onchange = () => { openList($("listPick").value); render(); };
+$("listName").onchange = () => {
+  const name = $("listName").value.trim(), cur = currentList();
+  if (name && name !== cur.name) change(() => { cur.name = name; }); else $("listName").value = cur.name;
+};
+$("listSort").onclick = () => change(() => { const cur = currentList(); cur.items.sort((a, b) => (byTitle[a] || {}).n - (byTitle[b] || {}).n); });
+$("listDelete").onclick = () => change(() => { const id = currentList().id; state.lists = state.lists.filter(l => l.id !== id); });
+$("hideSeenList").onchange = () => { prefs.hideSeen = $("hideSeen").checked = $("hideSeenList").checked; savePrefs(); render(); };
+$("addForm").onsubmit = e => {
+  e.preventDefault();
+  const q = $("addTitle").value.trim().toLowerCase(), cur = currentList();
+  if (!q) return;
+  // A title, a whole series, or part of a title when only one matches.
+  let hits = ITEMS.filter(i => titleOf(i).toLowerCase() === q || i.title.toLowerCase() === q);
+  if (!hits.length) hits = ITEMS.filter(i => i.series && (i.series.toLowerCase() === q || seriesName(i.series).toLowerCase() === q));
+  if (!hits.length) { hits = ITEMS.filter(i => found(i, q)); if (hits.length > 1) return void ($("listSummary").textContent = t("addMany", { n: hits.length })); }
+  if (!hits.length) return void ($("listSummary").textContent = t("addNone"));
+  const fresh = hits.filter(i => !cur.items.includes(i.title));
+  $("addTitle").value = "";
+  if (!fresh.length) return void ($("listSummary").textContent = t("addDuplicate"));
+  change(() => cur.items.push(...fresh.map(i => i.title)));
+};
+
+// The "+" button on a row: tick the lists this title belongs to.
+let addItem = null;
+function openAdd(item) {
+  addItem = item;
+  $("addDlgTitle").textContent = t("addToList", { title: titleOf(item) });
+  $("addDlgName").value = "";
+  drawAdd();
+  if (!$("addDlg").open) $("addDlg").showModal();
+}
+function drawAdd() {
+  $("addDlgLists").replaceChildren(...state.lists.map(l => {
+    const label = document.createElement("label"), c = document.createElement("input"), name = document.createElement("span");
+    c.type = "checkbox"; c.checked = l.items.includes(addItem.title); name.textContent = l.name;
+    c.onchange = () => change(() => { l.items = c.checked ? [...l.items, addItem.title] : l.items.filter(x => x !== addItem.title); });
+    label.append(c, name);
+    return label;
+  }));
+}
+$("addDlgForm").onsubmit = e => { e.preventDefault(); makeList($("addDlgName").value, [addItem.title], false); $("addDlgName").value = ""; drawAdd(); };
+$("addDlgClose").onclick = () => $("addDlg").close();
+$("addDlg").onclick = e => { if (e.target === $("addDlg")) { const r = $("addDlg").getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $("addDlg").close(); } };
 
 $("target").oninput = () => {
   const v = $("target").value.trim().toLowerCase();
@@ -469,19 +634,21 @@ function render() {
   ITEMS.forEach(i => n[map[statusOf(i)]]++);
   $("stats").textContent = t("stats", n);
 
-  $("tabs").replaceChildren(...[["todo","tabTodo"],["all","tabAll"],["watched","tabWatched"],["skipped","tabSkipped"],["plan","tabPlan"]].map(([k, label]) => {
+  $("tabs").replaceChildren(...[["todo","tabTodo"],["all","tabAll"],["watched","tabWatched"],["skipped","tabSkipped"],["plan","tabPlan"],["lists","tabLists"]].map(([k, label]) => {
     const b = document.createElement("button");
     b.className = "tab" + (view === k ? " on" : "");
     const shown = k !== "skipped" ? n[k] : new Set(ITEMS.filter(i => statusOf(i) === "skipped").map(i => i.series || i.title)).size;
-    b.textContent = k === "plan" ? t(label) : `${t(label)} (${shown})`;
+    b.textContent = k === "plan" ? t(label) : `${t(label)} (${k === "lists" ? state.lists.length : shown})`;
     b.onclick = () => { view = k; render(); };
     return b;
   }));
 
   $("planBox").hidden = view !== "plan";
-  $("q").hidden = view === "plan";
+  $("listsBox").hidden = view !== "lists";
+  $("q").hidden = view === "plan" || view === "lists";
   $("undo").disabled = !history.length;
   if (view === "plan") return renderPlan();
+  if (view === "lists") return renderLists();
 
   // In the Skipped view a series is one row, however many entries it has.
   const seen = new Set();
@@ -516,6 +683,11 @@ function render() {
     if (hasPrereq.has(i.title) && !(view === "skipped" && i.series)) {
       add("p", t("prereqs"), false, () => openPlan(i));
       li.querySelector(".acts").lastChild.title = t("prereqsHint");
+    }
+    if (!(view === "skipped" && i.series)) {
+      add("p", "+", false, () => openAdd(i));
+      const b = li.querySelector(".acts").lastChild;
+      b.title = t("addHint"); b.setAttribute("aria-label", t("addToList", { title: titleOf(i) }));
     }
     return li;
   });
@@ -552,7 +724,7 @@ async function connect(h, preferFile) {
   if (d && (preferFile || d.savedAt >= state.savedAt)) {
     // Opening a file replaces what's on screen, so let Undo bring it back.
     history = preferFile && state.savedAt ? [JSON.stringify(state)] : [];
-    state = d; saveLocal();
+    state = adopt(d); saveLocal();
   }
   handle = h; connected = wantFile = true;
   renderSaving();
@@ -606,7 +778,7 @@ $("import").onchange = async e => {
     const d = JSON.parse(await e.target.files[0].text());
     if (!valid(d)) throw new Error(t("badFile"));
     history.push(JSON.stringify(state));
-    state = d; persist();
+    state = adopt(d); persist();
   } catch (err) { fail(err); }
   e.target.value = "";
 };
