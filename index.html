@@ -5,87 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marvel</title>
 <link rel="icon" href="./watchlist-icon.ico">
-<style>
-:root{--bg:#f6f6f7;--card:#fff;--fg:#1c1c1f;--mut:#6b6b73;--line:#e2e2e6;--red:#c4161c;--green:#1d7a3e}
-@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e21;--fg:#eee;--mut:#9a9aa3;--line:#303035;--red:#e5484d;--green:#3fb968}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
-main,.top{max-width:760px;margin:0 auto;padding:0 14px}
-header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;z-index:1}
-h1{margin:0 0 6px;padding-right:155px;font-size:22px}
-.top{position:relative}
-#corner{position:absolute;top:0;right:14px;display:flex;gap:6px}
-#lang{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
-button,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 10px}
-button{cursor:pointer}
-button:disabled{opacity:.4;cursor:default}
-.tab.on{background:var(--fg);color:var(--bg)}
-input[type=search]{flex:1;min-width:150px}
-#save{color:var(--mut);font-size:13px}
-#settings{position:fixed;inset:0 0 0 auto;margin:0;width:min(360px,100vw);height:100dvh;max-width:none;max-height:none;border:0;border-left:1px solid var(--line);padding:14px 16px;background:var(--bg);color:var(--fg);overflow:auto}
-#settings::backdrop{background:rgba(0,0,0,.45)}
-#settings h2{margin:0;font-size:19px}
-#settings h3{margin:22px 0 0;font-size:15px}
-.panel-head{display:flex;justify-content:space-between;align-items:center}
-#alert{color:var(--red);font-size:13px;font-weight:600}
-#remind{font-size:13px;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:var(--card)}
-[hidden]{display:none!important}
-#save.warn{color:var(--red);font-weight:600}
-ul{list-style:none;padding:0;margin:12px 0 40px}
-li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:6px}
-.n{color:var(--mut);width:2.2em;text-align:right;font-size:13px}
-.t{flex:1}
-.tag{display:block;color:var(--mut);font-size:12px}
-li.watched,li.skipped{opacity:.5}
-li.skipped .name{text-decoration:line-through}
-.acts{display:flex;gap:4px}
-.acts button{font-size:13px;padding:4px 8px}
-.acts .w.on{background:var(--green);border-color:var(--green);color:#fff}
-.acts .s.on{background:var(--red);border-color:var(--red);color:#fff}
-.acts .u.on{border-color:var(--fg);font-weight:600}
-@media (max-width:560px){li{flex-wrap:wrap}.acts{width:100%;justify-content:flex-end}}
-#planBox{margin-top:12px}
-.plan-ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px}
-.plan-ctl label{display:flex;gap:6px;align-items:center}
-.plan-ctl .grow{flex:1 1 340px;min-width:0}
-.plan-ctl .grow span{white-space:nowrap}
-.plan-ctl .grow input{flex:1;min-width:0}
-input[type=checkbox]{padding:0;width:auto}
-#planSummary{margin:10px 2px 0;color:var(--mut)}
-
-li.target{border:2px solid var(--fg)}
-li.need-skipped{border-color:var(--red)}
-.next,.chip{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:1px}
-.next{background:var(--green);color:#fff}
-.chip{background:var(--line);color:var(--mut)}
-.chip.red{background:var(--red);color:#fff}
-.box{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:10px}
-.box>.row:first-child{margin-top:0}
-.box input[type=text]{flex:1 1 160px;min-width:0}
-.box select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px;flex:1 1 160px;min-width:0;max-width:100%}
-.box label{display:flex;gap:6px;align-items:center}
-#listSummary{margin:10px 2px 0;color:var(--mut)}
-#planSave{margin-top:8px}
-.acts{flex-wrap:wrap;justify-content:flex-end}
-#addDlg{border:1px solid var(--line);border-radius:12px;padding:16px;width:min(380px,calc(100vw - 32px));background:var(--bg);color:var(--fg)}
-#addDlg::backdrop{background:rgba(0,0,0,.45)}
-#addDlg h2{margin:0;font-size:17px}
-#addDlg label{display:flex;gap:8px;align-items:center;padding:6px 0;overflow-wrap:anywhere}
-#addDlg input[type=text]{flex:1;min-width:0}
-@media (max-width:560px){header{position:static}.acts{gap:3px}.acts button{padding:4px 6px;font-size:12px}li{padding:8px}}
-</style>
+<meta name="theme-color" content="#1b2a5c">
+<link rel="stylesheet" href="marvel-theme.css?v=4">
 </head>
 <body>
 <header><div class="top">
-  <div id="corner"><select id="lang"></select><button id="settingsBtn">⚙</button></div>
-  <h1><img src="./watchlist-icon.ico" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:6px"><span data-t="pageTitle"></span></h1>
+  <div id="corner"><img src="./watchlist-icon.ico" alt="" width="40" height="40"><select id="lang"></select><button id="settingsBtn">⚙︎</button></div>
+  <h1 data-t="pageTitle"></h1>
   <div id="stats"></div>
+  <div id="skyline" aria-hidden="true"></div>
+  <p id="skyNote" data-t="skyNote"></p>
+</div></header>
+<nav class="bar"><div>
   <div class="row" id="tabs"></div>
-  <div class="row">
+  <div class="tools">
     <input type="search" id="q" data-ph="search">
     <button id="undo" disabled data-t="undo"></button>
   </div>
+</div></nav>
+<main>
   <div class="row" id="alert" hidden>
     <span id="alertText"></span>
     <button id="reconnect" hidden data-t="reconnect"></button>
@@ -95,35 +33,6 @@ li.need-skipped{border-color:var(--red)}
     <button id="remindExport" data-t="remindExport"></button>
     <button id="remindLater" data-t="remindLater"></button>
   </div>
-</div></header>
-<dialog id="addDlg" aria-labelledby="addDlgTitle">
-  <div class="panel-head"><h2 id="addDlgTitle"></h2><button id="addDlgClose">✕</button></div>
-  <div id="addDlgLists"></div>
-  <form class="row" id="addDlgForm">
-    <input type="text" id="addDlgName" maxlength="80" data-ph="newListName">
-    <button data-t="createAndAdd"></button>
-  </form>
-</dialog>
-<dialog id="settings" aria-labelledby="settingsTitle">
-  <div class="panel-head"><h2 id="settingsTitle" data-t="settings"></h2><button id="settingsClose">✕</button></div>
-  <h3 data-t="saveIn"></h3>
-  <div class="row">
-    <button id="useBrowser" class="tab" data-t="useBrowser"></button>
-    <button id="useFile" class="tab" data-t="useFile"></button>
-  </div>
-  <div class="row" id="fileRow" hidden>
-    <button id="create" data-t="create"></button>
-    <button id="open" data-t="open"></button>
-  </div>
-  <p id="save"></p>
-  <h3 data-t="backup"></h3>
-  <div class="row">
-    <button id="export" data-t="export"></button>
-    <button id="importBtn" data-t="import"></button>
-    <input type="file" id="import" accept=".json" hidden>
-  </div>
-</dialog>
-<main>
   <div id="planBox" hidden>
     <div class="plan-ctl">
       <label class="grow"><span data-t="wantToWatch"></span> <input type="text" id="target" list="titles" data-ph="targetHint" autocomplete="off"></label>
@@ -159,12 +68,39 @@ li.need-skipped{border-color:var(--red)}
   <datalist id="listTitles"></datalist>
   <datalist id="titles"></datalist>
   <ul id="list"></ul>
-  <p style="color:var(--mut);font-size:12px;margin:0 0 30px" data-t="disclaimer"></p>
+  <p id="disclaimer" data-t="disclaimer"></p>
 </main>
+<dialog id="addDlg" aria-labelledby="addDlgTitle">
+  <div class="panel-head"><h2 id="addDlgTitle"></h2><button id="addDlgClose">✕</button></div>
+  <div id="addDlgLists"></div>
+  <form class="row" id="addDlgForm">
+    <input type="text" id="addDlgName" maxlength="80" data-ph="newListName">
+    <button data-t="createAndAdd"></button>
+  </form>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="panel-head"><h2 id="settingsTitle" data-t="settings"></h2><button id="settingsClose">✕</button></div>
+  <h3 data-t="saveIn"></h3>
+  <div class="row">
+    <button id="useBrowser" class="tab" data-t="useBrowser"></button>
+    <button id="useFile" class="tab" data-t="useFile"></button>
+  </div>
+  <div class="row" id="fileRow" hidden>
+    <button id="create" data-t="create"></button>
+    <button id="open" data-t="open"></button>
+  </div>
+  <p id="save"></p>
+  <h3 data-t="backup"></h3>
+  <div class="row">
+    <button id="export" data-t="export"></button>
+    <button id="importBtn" data-t="import"></button>
+    <input type="file" id="import" accept=".json" hidden>
+  </div>
+</dialog>
 
-<script src="marvel-lang-en.js?v=3"></script>
-<script src="marvel-lang-pl.js?v=3"></script>
-<script src="marvel-deps.js?v=3"></script>
+<script src="marvel-lang-en.js?v=4"></script>
+<script src="marvel-lang-pl.js?v=4"></script>
+<script src="marvel-deps.js?v=4"></script>
 <script>
 const LIST = `
 - Iron Man
@@ -339,6 +275,31 @@ const reasonOf = e => (L().reasons || {})[e.from + " > " + e.to] || e.why;
 // Searching finds both the translated and the original title.
 const found = (i, q) => titleOf(i).toLowerCase().includes(q) || i.title.toLowerCase().includes(q);
 
+// One bar per title. Taller bars have more titles that build on them.
+const bars = (() => {
+  const next = {};
+  EDGES.forEach(e => (next[e.from] = next[e.from] || []).push(e.to));
+  const weight = ITEMS.map(i => {
+    const seen = new Set(), stack = [i.title];
+    while (stack.length) for (const x of next[stack.pop()] || []) if (!seen.has(x)) { seen.add(x); stack.push(x); }
+    return seen.size;
+  });
+  const max = Math.max(1, ...weight);
+  return ITEMS.map((i, k) => {
+    const bar = document.createElement("i");
+    bar.style.setProperty("--h", 14 + 86 * Math.sqrt(weight[k] / max) + "%");
+    bar.onclick = () => openPlan(i);
+    $("skyline").append(bar);
+    return bar;
+  });
+})();
+function renderSkyline() {
+  const next = ITEMS.find(i => statusOf(i) === "unwatched");
+  ITEMS.forEach((i, k) => { bars[k].className = i === next ? "next" : statusOf(i); bars[k].title = titleOf(i); });
+}
+// Back to the start of the current tab, below the big heading.
+const toStart = () => window.scrollTo(0, document.querySelector("main").offsetTop - document.querySelector(".bar").offsetHeight - 14);
+
 function applyLang() {
   document.documentElement.lang = lang;
   document.title = t("pageTitle");
@@ -369,7 +330,7 @@ function openPlan(item) {
   $("target").value = titleOf(item);
   view = "plan";
   render();
-  window.scrollTo(0, 0);
+  toStart();
 }
 
 function renderPlan() {
@@ -440,7 +401,7 @@ function makeList(name, items, show = true) {
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   if (show) openList(id);
   change(() => state.lists.push({ id, name: unique, items }));
-  if (show) window.scrollTo(0, 0);
+  if (show) toStart();
 }
 
 function renderLists() {
@@ -633,6 +594,7 @@ function render() {
   const map = { unwatched: "todo", watched: "watched", skipped: "skipped" };
   ITEMS.forEach(i => n[map[statusOf(i)]]++);
   $("stats").textContent = t("stats", n);
+  renderSkyline();
 
   $("tabs").replaceChildren(...[["todo","tabTodo"],["all","tabAll"],["watched","tabWatched"],["skipped","tabSkipped"],["plan","tabPlan"],["lists","tabLists"]].map(([k, label]) => {
     const b = document.createElement("button");
@@ -643,6 +605,8 @@ function render() {
     return b;
   }));
 
+  const on = $("tabs").querySelector(".on");
+  if ($("tabs").scrollWidth > $("tabs").clientWidth) $("tabs").scrollLeft = on.offsetLeft - 60;
   $("planBox").hidden = view !== "plan";
   $("listsBox").hidden = view !== "lists";
   $("q").hidden = view === "plan" || view === "lists";
